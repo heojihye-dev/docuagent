@@ -20,6 +20,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from typing import Literal
 import pymupdf  # PDF 페이지별 텍스트 추출
+import pdfplumber  # 텍스트/표 추출 (글자를 좌표순으로 조립 → HWP→PDF 순서 깨짐 없음)
+from pdf_parser import page_to_markdown  # 사이드 라벨 분리, 병합 셀 채우기, 다단 헤더 평탄화
 
 
 # ------------------------------------------------------------
@@ -307,33 +309,32 @@ def get_document_pages(document_id: str):
         raise HTTPException(404, "PDF 파일을 찾을 수 없습니다.")
 
     try:
-        # PDF 파일 열기
-        with pymupdf.open(pdf_path) as pdf:
-
-            # 암호화된 PDF 처리
-            if pdf.needs_pass:
-                raise HTTPException(400, "암호가 설정된 PDF는 지원하지 않습니다.")
+        # PDF 파일 열기 (암호가 걸린 PDF는 여기서 예외 발생)
+        with pdfplumber.open(pdf_path) as pdf:
 
             # 페이지별 텍스트 목록
             pages = []
 
             # 모든 페이지 순회
-            for page_index, page in enumerate(pdf):
+            for page_index, page in enumerate(pdf.pages):
 
-                # 페이지의 텍스트 추출
-                text = page.get_text("text", sort=True).strip()
+                # 본문 + 표(Markdown)를 위→아래 순서로
+                parsed = page_to_markdown(page)
+                text = parsed["markdown"]
 
                 # 페이지 번호와 텍스트 저장
                 pages.append({
                     "page": page_index + 1,
                     "text": text,
                     "characters": len(text),
+                    "section": parsed["side_label"],   # 오른쪽 목차 라벨 (청크 메타데이터용)
+                    "tables": parsed["tables"],
                 })
 
             # 추출 결과 반환
             return {
                 "document_id": document_id,
-                "total_pages": len(pdf),
+                "total_pages": len(pdf.pages),
                 "pages": pages,
             }
 
@@ -341,9 +342,9 @@ def get_document_pages(document_id: str):
     except HTTPException:
         raise
 
-    # PDF 읽기 실패 처리
-    except (pymupdf.FileDataError, pymupdf.EmptyFileError, ValueError):
-        raise HTTPException(422, "PDF 파일을 읽을 수 없습니다.")
+    # PDF 읽기 실패 (손상 / 암호화 등)
+    except Exception:
+        raise HTTPException(422, "PDF 파일을 읽을 수 없습니다. (손상되었거나 암호가 설정된 파일)")
 
 
 # PDF 텍스트 추출 품질 비교 API
