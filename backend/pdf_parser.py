@@ -255,6 +255,21 @@ def detect_frame(page: Page) -> tuple[float, float, float, float] | None:
         right = xs[-2]
     if right - left < W * 0.5:
         return None
+
+    # ---- 검증: 큰 표의 테두리를 페이지 테두리로 착각하지 않기 ----
+    # 진짜 페이지 테두리는 페이지 왼쪽 끝 근처에 있고, 그 왼쪽 바깥에는 본문 글자가 없다.
+    # (이 문서: 왼쪽 선 x≈45 = 폭의 8%, 왼쪽 바깥 글자 0개)
+    # 큰 표는 페이지 안쪽에서 시작하고, 표 왼쪽에 본문이 있을 수 있다.
+    # → 이 경우 테두리로 인정하지 않고 페이지 전체를 본문으로 쓴다. (글자 유실 방지)
+    if left > W * 0.15:
+        return None
+    left_outside = sum(
+        1 for ch in page.chars
+        if not ch["text"].isspace() and (ch["x0"] + ch["x1"]) / 2 < left
+    )
+    if left_outside > 3:  # 선 위에 걸친 기호 등 몇 글자는 허용
+        return None
+
     # 선 두께만큼 살짝 안쪽 / 페이지 경계를 넘지 않게
     x0, x1 = max(left, 0), min(right, W)
     return (x0, 0, x1, H)
