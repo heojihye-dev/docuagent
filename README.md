@@ -7,14 +7,14 @@ PDF 문서를 업로드하고, 문서 내용을 근거로 질문에 답하는 �
 | 영역 | 기술 |
 |---|---|
 | Frontend | React 19, Vite, Tailwind CSS |
-| Backend | FastAPI, PyMuPDF |
+| Backend | FastAPI, pdfplumber |
 | LLM | Ollama + Qwen3.5 4B (로컬) |
 
 ## 현재 진행 상황
 
 - [x] 채팅 UI ↔ FastAPI ↔ Ollama 연결 (대화 기록 포함)
 - [x] PDF 업로드 (형식·크기 검증)
-- [x] 페이지별 텍스트 추출, 본문 영역 자동 감지
+- [x] 페이지별 텍스트·표 추출 (좌표 정렬, 병합 셀 채우기, 목차 라벨 분리)
 - [ ] 텍스트 청킹 + 임베딩
 - [ ] 벡터 검색 → 근거 기반 답변 (RAG)
 - [ ] LLM Provider 추상화 (로컬 / 상용 API 교체)
@@ -54,6 +54,4 @@ npm run dev
 |---|---|---|
 | POST | `/api/chat` | 대화 기록 기반 답변 |
 | POST | `/api/documents/upload` | PDF 업로드 |
-| GET | `/api/documents/{id}/pages` | 페이지별 텍스트 |
-| GET | `/api/documents/{id}/inspect` | 추출 품질 비교 (블록·표) |
-| GET | `/api/documents/{id}/auto-extract` | 본문 영역 자동 감지 |
+| GET | `/api/documents/{id}/pages` | 페이지별 본문·표(Markdown)·목차 라벨 추출 |
