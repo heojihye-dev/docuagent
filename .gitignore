@@ -1,0 +1,22 @@
+# ===== Python =====
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+.env
+
+# ===== 업로드된 PDF (테스트 데이터, Git 제외) =====
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# ===== Node =====
+node_modules/
+dist/
+*.local
+
+# ===== IDE / OS =====
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log

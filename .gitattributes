@@ -1,0 +1,5 @@
+# 회사 PC / 노트북 간 줄바꿈(CRLF/LF) 차이로 diff가 깨지는 것 방지
+* text=auto eol=lf
+*.bat text eol=crlf
+*.pdf binary
+*.png binary
