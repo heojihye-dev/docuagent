@@ -21,6 +21,8 @@ from pydantic import BaseModel, Field
 from typing import Literal
 import pdfplumber  # 텍스트/표 추출 (글자를 좌표순으로 조립 → HWP→PDF 순서 깨짐 없음)
 from pdf_parser import page_to_markdown  # 사이드 라벨 분리, 병합 셀 채우기, 다단 헤더 평탄화
+from pdf_parser import parse_pdf  # PDF 전체 → 페이지별 파싱 결과 (청킹 입력)
+from chunker import build_chunks  # 파싱 결과 → 검색용 조각
 
 
 # ------------------------------------------------------------
@@ -340,6 +342,41 @@ def get_document_pages(document_id: str):
     # FastAPI에서 발생시킨 오류는 그대로 전달
     except HTTPException:
         raise
+
+    # PDF 읽기 실패 (손상 / 암호화 등)
+    except Exception:
+        raise HTTPException(422, "PDF 파일을 읽을 수 없습니다. (손상되었거나 암호가 설정된 파일)")
+
+
+# PDF 청킹 결과 확인 API
+@app.get("/api/documents/{document_id}/chunks")
+def get_document_chunks(document_id: str):
+
+    # 문서 ID 형식 검사
+    if len(document_id) != 32 or any(c not in "0123456789abcdef" for c in document_id):
+        raise HTTPException(400, "올바르지 않은 문서 ID입니다.")
+
+    # 업로드된 PDF의 저장 경로
+    pdf_path = UPLOAD_DIR / f"{document_id}.pdf"
+
+    # 파일 존재 여부 확인
+    if not pdf_path.is_file():
+        raise HTTPException(404, "PDF 파일을 찾을 수 없습니다.")
+
+    try:
+        # 1) 파싱: 페이지별 본문 줄 + 표 블록
+        pages = parse_pdf(pdf_path)
+
+        # 2) 청킹: 섹션 단위 본문 조각 + 표 조각 (현재 모든 문서는 기밀 등급으로 처리)
+        chunks = build_chunks(pages, security_level="confidential")
+
+        # 조각 목록 반환
+        return {
+            "document_id": document_id,
+            "total_pages": len(pages),
+            "total_chunks": len(chunks),
+            "chunks": chunks,
+        }
 
     # PDF 읽기 실패 (손상 / 암호화 등)
     except Exception:

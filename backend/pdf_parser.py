@@ -333,6 +333,11 @@ def page_to_markdown(page: Page, drop_page_number: bool = True) -> dict:
         "markdown": "\n".join(parts).strip(),
         "side_label": side_label,
         "tables": [{k: v for k, v in t.items() if k not in ("y", "kind")} for t in table_items],
+        # 청킹용: 본문 줄과 표를 위→아래 순서 그대로 (표는 열 개수 포함)
+        "blocks": [
+            {"kind": it["kind"], "markdown": it["markdown"], **({"columns": it["columns"]} if it["kind"] == "table" else {})}
+            for it in items
+        ],
     }
 
 
