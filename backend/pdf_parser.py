@@ -11,7 +11,7 @@
 이 모듈이 추가로 하는 일 (pdfplumber 기본 기능에 없는 것)
 - 본문 테두리 밖 사이드 라벨(목차) 분리 → 청크 메타데이터용
 - 병합 셀(None)을 실제 덮고 있는 칸 값으로 채움 → 행 단위로 잘라도 의미 유지
-- 다단 헤더 평탄화: 'TDUH' + '30분' → 'TDUH 30분'
+- 다단 헤더 평탄화: '항목A' + '30분' → '항목A 30분'
 - 본문과 표를 위→아래 순서로 섞어 페이지 Markdown 생성
 
 Java로 비유하면: 각 글자를 (x, y) 좌표를 가진 객체로 보고
@@ -171,7 +171,7 @@ def table_to_grid(table, chars: list[Char]):
 
     # ---- 헤더 행 수 판정 ----
     # 1행은 항상 헤더. 다음 행(ri)은 아래 조건을 모두 만족할 때만 '하위 헤더'로 본다.
-    #  1) 직전 헤더 행에 가로 병합 칸(그룹 제목, 예: 'TDUH', '항목1')이 있다
+    #  1) 직전 헤더 행에 가로 병합 칸(그룹 제목, 예: '항목A', '항목1')이 있다
     #  2) 그룹 제목 밑이 아닌 열은 위에서 세로로 내려와 덮여 있거나(예: '일자'),
     #     덮여 있지 않다면 데이터처럼 보이지 않는 글자여야 한다 (예: '자료구분'은 OK, 'O'/'4'는 데이터)
     # → '자료구분'(가로 병합) 아래 'TDDH | FIV | O | X' 같은 데이터 행을 헤더로 오인하지 않게.
@@ -187,7 +187,7 @@ def table_to_grid(table, chars: list[Char]):
     for ri in range(1, nrow):
         prev = ri - 1
         if covered_from_above(ri, 0) and all(covered_from_above(ri, c) or in_hspan(prev, c) for c in range(ncol)):
-            ok = True  # 전형적인 2단 헤더 (예: '일자'가 2행 걸침 + 'TDUH' 아래 '30분/5분')
+            ok = True  # 전형적인 2단 헤더 (예: '일자'가 2행 걸침 + '항목A' 아래 '30분/5분')
         elif any(in_hspan(prev, c) for c in range(ncol)):
             ok = all(
                 covered_from_above(ri, c) or in_hspan(prev, c) or not _looks_like_data(grid[ri][c] or "")
@@ -217,7 +217,7 @@ def _looks_like_data(text: str) -> bool:
 def grid_to_markdown(grid: list[list[str]], hdr: int, from_above: list[list[bool]]) -> str:
     ncol = len(grid[0])
 
-    # 다단 헤더 평탄화: 'TDUH' + '30분' → 'TDUH 30분'
+    # 다단 헤더 평탄화: '항목A' + '30분' → '항목A 30분'
     # 세로 병합으로 내려온 칸('일자' 2행)만 건너뛴다. 글자가 같다고 지우지 않음 (값 손실 방지)
     header = []
     for c in range(ncol):
@@ -284,7 +284,7 @@ def page_to_markdown(page: Page, drop_page_number: bool = True) -> dict:
     반환:
     {
       "markdown":   페이지 전체(본문 + 표) Markdown,
-      "side_label": 본문 밖 라벨(예: '3.2.측정항목코드') → 청크 메타데이터용,
+      "side_label": 본문 밖 라벨(예: '3.2.코드 정의') → 청크 메타데이터용,
       "tables":     [{"rows", "columns", "bbox", "markdown"}, ...]
     }
     """

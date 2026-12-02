@@ -86,7 +86,7 @@ function RightPanel({ model, selectedFile }) {
               2페이지 · 오류 처리
             </p>
             <p className="mt-1 text-xs text-slate-500">
-              protocol.pdf · 예시 데이터
+              sample.pdf · 예시 데이터
             </p>
           </div>
 

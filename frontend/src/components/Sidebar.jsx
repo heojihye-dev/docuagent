@@ -150,7 +150,7 @@ function Sidebar({ selectedFile, onFileChange, onNewChat }) {
           </div>
 
           <div className="rounded-lg px-3 py-2 text-slate-500">
-            TDAH 구조 분석
+            메시지 구조 분석
           </div>
 
           <div className="rounded-lg px-3 py-2 text-slate-500">
